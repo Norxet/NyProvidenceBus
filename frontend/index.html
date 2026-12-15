@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Central Atlantic Express NY ⇄ Providence | Control y Perfiles</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header Superior con Selector de Perfil y Permisos -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        
+        <!-- Logo de la Empresa -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-sm">
+            <i class="fa-solid fa-bus text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="header-company-name" class="font-extrabold text-base tracking-tight">ATLANTIC EXPRESS</span>
+              <span id="header-route-subtitle" class="text-xs text-slate-400">New York ⇄ Providence</span>
+            </div>
+            <span class="text-[11px] text-blue-300">Pasaje: <strong id="header-price-display">$50.00</strong> por persona</span>
+          </div>
+        </div>
+
+        <!-- Indicador de Perfil Activo y Botón de Inicio/Cambio de Sesión -->
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+            <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+            <div class="text-left text-xs">
+              <span class="text-slate-400 block text-[10px]">Perfil Conectado:</span>
+              <span id="current-user-name" class="font-bold text-white">Administrador del Software</span>
+              <span id="current-user-role-badge" class="bg-indigo-500/20 text-indigo-300 text-[10px] font-black px-1.5 py-0.2 rounded border border-indigo-400/30 ml-1">
+                SuperAdmin
+              </span>
+            </div>
+          </div>
+
+          <button onclick="openLoginModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-user-gear text-blue-400"></i>
+            <span>Cambiar Perfil</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Barra de Pestañas con Control de Acceso por Rol -->
+      <div class="mt-3 pt-3 border-t border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        
+        <!-- Pestaña 1: Agendar Viaje (Todos los roles) -->
+        <button id="nav-btn-booking" onclick="switchTab('booking')" class="nav-tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-white bg-blue-600 shadow-sm whitespace-nowrap">
+          <i class="fa-solid fa-user-plus mr-1"></i>1. Agendar Viaje
+        </button>
+
+        <!-- Pestaña 2: Control de Reservas / Cancelar (Todos los roles) -->
+        <button id="nav-btn-operator-list" onclick="switchTab('operator-list')" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white whitespace-nowrap">
+          <i class="fa-solid fa-list-check mr-1 text-blue-400"></i>2. Reservas y Cancelaciones
+        </button>
+
+        <!-- Pestaña 3: Hoja para Chofer (BusinessAdmin y SuperAdmin) -->
+        <button id="nav-btn-driver" onclick="switchTab('driver')" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white whitespace-nowrap">
+          <i class="fa-solid fa-van-shuttle mr-1 text-emerald-400"></i>3. Hoja Chofer (Sin Teléfono)
+        </button>
+
+        <!-- Pestaña 4: Configuración de Horarios y Precios (BusinessAdmin y SuperAdmin) -->
+        <button id="nav-btn-bus-config" onclick="switchTab('bus-config')" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white whitespace-nowrap">
+          <i class="fa-solid fa-sliders mr-1 text-amber-400"></i>4. Horarios y Precios de Autobús
+        </button>
+
+        <!-- Pestaña 5: Gestión de Perfiles y Usuarios (SOLO SuperAdmin) -->
+        <button id="nav-btn-user-management" onclick="switchTab('user-management')" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white whitespace-nowrap">
+          <i class="fa-solid fa-users-gear mr-1 text-rose-400"></i>5. Perfiles y Permisos (Software)
+        </button>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Contenedor Principal de Vistas -->
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
+
+    <!-- ======================================================== -->
+    <!-- PESTAÑA 1: AGENDAR VIAJE / RECOGIDA (OPERADOR, ADMIN, SUPER) -->
+    <!-- ======================================================== -->
+    <section id="tab-booking" class="tab-pane active space-y-6">
+      
+      <!-- Barra Rápida de Fecha y Ruta -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          
+          <!-- Sentido del viaje -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+              <i class="fa-solid fa-route text-blue-600 mr-1"></i> Ruta del Autobús
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-dir-ny-pvd" onclick="setDirection('NY_TO_PVD')" class="route-btn active border-2 border-blue-600 bg-blue-50 text-blue-800 font-extrabold text-xs py-2 rounded-xl text-center transition-all">
+                New York → Providence
+              </button>
+              <button type="button" id="btn-dir-pvd-ny" onclick="setDirection('PVD_TO_NY')" class="route-btn border-2 border-slate-200 hover:border-slate-300 text-slate-600 font-bold text-xs py-2 rounded-xl text-center transition-all">
+                Providence → New York
+              </button>
+            </div>
+          </div>
+
+          <!-- Fecha con atajos rápidos -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">
+                <i class="fa-regular fa-calendar text-blue-600 mr-1"></i> Fecha del Viaje
+              </label>
+              <div class="flex gap-1 text-[11px]">
+                <button type="button" onclick="setQuickDate(0)" class="quick-date-btn font-bold px-2 py-0.5 rounded bg-blue-600 text-white">Hoy</button>
+                <button type="button" onclick="setQuickDate(1)" class="quick-date-btn font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 hover:bg-slate-200">Mañana</button>
+                <button type="button" onclick="setQuickDate(2)" class="quick-date-btn font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 hover:bg-slate-200">Pasado</button>
+              </div>
+            </div>
+            <input type="date" id="booking-date" onchange="onDateChange()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <!-- Horario dinámico (Gestionado por el Administrador) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">
+                <i class="fa-solid fa-clock text-blue-600 mr-1"></i> Horario del Autobús
+              </label>
+              <span id="selected-time-badge" class="text-[11px] font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                6:00 AM
+              </span>
+            </div>
+            
+            <!-- Botones dinámicos de horario -->
+            <div id="dynamic-schedules-container" class="flex flex-wrap gap-1.5">
+              <!-- Inyectados dinámicamente según la configuración de la BD -->
+            </div>
+            <input type="hidden" id="booking-time" value="06:00 AM">
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Formulario de Toma de Datos -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 max-w-4xl mx-auto">
+        <div class="flex items-center justify-between pb-3 mb-5 border-b border-slate-100">
+          <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 bg-blue-600 text-white rounded-lg flex items-center justify-center text-xs font-black">
+              <i class="fa-solid fa-phone"></i>
+            </span>
+            Datos para la Recogida en Domicilio
+          </h2>
+          <span class="text-xs text-slate-500">Pasaje: <strong id="form-price-badge" class="text-blue-700">$50.00</strong> por persona</span>
+        </div>
+
+        <form id="booking-form" onsubmit="submitBooking(event)" class="space-y-5">
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Pasajero Principal o Contacto *</label>
+              <input type="text" id="cust-name" required placeholder="Ej: Roberto Almonte" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Teléfono del Pasajero * <span class="text-[10px] text-slate-400 font-normal">(solo para la central)</span>
+              </label>
+              <input type="tel" id="cust-phone" required placeholder="Ej: 646-555-0199" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Dirección de Recogida (Donde el vehículo pasará a buscarlo a su casa) *</label>
+            <input type="text" id="cust-address" required placeholder="Ej: 610 W 180th St, Apt 4B, Washington Heights o 125 Broad St, Providence" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <!-- Cantidad de Pasajeros -->
+          <div class="bg-blue-50/60 border border-blue-200 rounded-2xl p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <label class="block text-xs font-black text-blue-950 uppercase tracking-wider">
+                  Cantidad de Pasajeros (<span id="rate-per-person-label">$50</span> c/u)
+                </label>
+                <p class="text-[11px] text-blue-800 mt-0.5">
+                  Si la persona no viaja y solo manda paquete, coloca 0 pasajeros.
+                </p>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="changePassengerCount(-1)" class="w-9 h-9 rounded-xl bg-white border border-blue-300 text-blue-700 font-black text-sm hover:bg-blue-100 flex items-center justify-center transition-all shadow-sm">
+                  -
+                </button>
+                <input type="number" id="passenger-count" min="0" max="50" value="1" oninput="calculateTotal()" class="w-16 text-center py-1.5 bg-white border border-blue-300 rounded-xl font-black text-base text-blue-900">
+                <button type="button" onclick="changePassengerCount(1)" class="w-9 h-9 rounded-xl bg-white border border-blue-300 text-blue-700 font-black text-sm hover:bg-blue-100 flex items-center justify-center transition-all shadow-sm">
+                  +
+                </button>
+                <div class="text-right min-w-[90px]">
+                  <span class="text-[10px] text-blue-600 font-bold block uppercase">Subtotal Pasaje</span>
+                  <span class="text-base font-black text-blue-950" id="passenger-subtotal">$50.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Módulo de Paquetes -->
+          <div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-4">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="has-package-check" onchange="togglePackageFields()" class="mt-1 w-5 h-5 text-amber-600 rounded border-slate-300">
+              <div>
+                <span class="font-extrabold text-xs text-amber-950 flex items-center gap-1.5">
+                  <i class="fa-solid fa-box text-amber-600"></i>
+                  Lleva paquete / bulto adicional, o es envío de paquete
+                </span>
+                <p class="text-[11px] text-amber-800 mt-0.5">
+                  Aplica si el pasajero lleva bultos extras o si es una persona que no viaja y solo manda el paquete.
+                </p>
+              </div>
+            </label>
+
+            <div id="package-fields" class="hidden mt-3 pt-3 border-t border-amber-200 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Descripción / Tamaño del Paquete</label>
+                  <input type="text" id="pkg-description" placeholder="Ej: 1 Caja mediana con ropa, o 1 maleta grande" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                    Precio Manual del Paquete ($) * <span class="text-slate-400 font-normal">(según tamaño y tipo)</span>
+                  </label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-1.5 text-xs font-bold text-slate-500">$</span>
+                    <input type="number" id="pkg-price" min="0" step="1" value="20" oninput="calculateTotal()" class="w-full pl-7 pr-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-black text-amber-900">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Notas para el Chofer (Opcional)</label>
+            <input type="text" id="cust-notes" placeholder="Ej: Tocar timbre 3B, estarán esperando en la acera" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+          </div>
+
+          <!-- Total a Cobrar y Botón Agendar -->
+          <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="text-slate-400 text-xs font-bold uppercase block">Total a Cobrar en la Casa</span>
+              <div class="text-3xl font-black text-emerald-400" id="total-display">$50.00</div>
+              <span class="text-[11px] text-slate-300" id="total-breakdown">1 pasajero</span>
+            </div>
+
+            <button type="submit" id="btn-submit-booking" class="bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-slate-950 font-black px-6 py-3 rounded-xl text-sm transition-all shadow-lg flex items-center justify-center gap-2">
+              <i class="fa-solid fa-check text-base"></i>
+              <span>Agendar Viaje</span>
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- PESTAÑA 2: CONTROL DE RESERVAS Y CANCELACIONES (TODOS)   -->
+    <!-- ======================================================== -->
+    <section id="tab-operator-list" class="tab-pane hidden space-y-6">
+      
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+        <div>
+          <h2 class="text-xl font-black text-slate-900">Control de Reservas (Operador y Central)</h2>
+          <p class="text-xs text-slate-500">
+            Busca clientes por teléfono o nombre y gestiona cancelaciones cuando el cliente llame.
+          </p>
+        </div>
+
+        <div class="flex gap-2 max-w-sm w-full">
+          <input type="text" id="op-search-input" onkeyup="handleOpSearch(event)" placeholder="Buscar por teléfono, nombre o fecha..." class="flex-grow px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-blue-500">
+          <button onclick="runOpSearch()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs">
+            Buscar
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+          <span class="text-xs font-bold text-slate-700">Filtrar por fecha:</span>
+          <div class="flex gap-2">
+            <input type="date" id="op-date" onchange="loadOperatorBookings()" class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold">
+            <button onclick="loadOperatorBookings()" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-bold text-slate-800">
+              Refrescar
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-100/70 text-slate-600 uppercase font-bold text-[11px]">
+                <th class="p-3">Horario</th>
+                <th class="p-3">Ruta</th>
+                <th class="p-3">Pasajero / Contacto</th>
+                <th class="p-3 text-blue-700 font-black">Teléfono</th>
+                <th class="p-3">Dirección de Recogida</th>
+                <th class="p-3 text-center">Pasajeros</th>
+                <th class="p-3">Paquetes</th>
+                <th class="p-3 text-right">Total</th>
+                <th class="p-3">Estado</th>
+                <th class="p-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="operator-tbody" class="divide-y divide-slate-100">
+              <!-- Renderizado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- PESTAÑA 3: HOJA PARA CHOFERES (SIN TELÉFONOS)            -->
+    <!-- ======================================================== -->
+    <section id="tab-driver" class="tab-pane hidden space-y-6">
+      
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-black text-slate-900">Hoja de Ruta para Choferes</h2>
+            <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
+              <i class="fa-solid fa-shield-halved"></i> Sin Teléfonos por Seguridad
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Muestra el orden de paradas, cantidad de personas, bultos y monto a cobrar en cada casa.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="loadDriverManifest()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1">
+            <i class="fa-solid fa-arrows-rotate"></i> Actualizar
+          </button>
+          <button onclick="copyManifestForWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm">
+            <i class="fa-brands fa-whatsapp text-sm"></i> Copiar para Chofer (WhatsApp)
+          </button>
+          <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-print"></i> Imprimir Hoja
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Fecha</label>
+          <input type="date" id="driver-date" onchange="loadDriverManifest()" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Ruta</label>
+          <select id="driver-direction" onchange="loadDriverManifest()" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+            <option value="NY_TO_PVD">New York (NY) → Providence (RI)</option>
+            <option value="PVD_TO_NY">Providence (RI) → New York (NY)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Horario del Autobús</label>
+          <select id="driver-time" onchange="loadDriverManifest()" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+            <!-- Rellenado dinámicamente con los horarios activos -->
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center" id="driver-kpi-container">
+        <!-- Generado dinámicamente -->
+      </div>
+
+      <div class="space-y-3" id="driver-stops-list">
+        <!-- Renderizado dinámicamente -->
+      </div>
+
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- PESTAÑA 4: CONFIGURACIÓN DE HORARIOS Y PRECIOS DEL BUS   -->
+    <!-- (Para Administrador de Autobuses y SuperAdmin)           -->
+    <!-- ======================================================== -->
+    <section id="tab-bus-config" class="tab-pane hidden space-y-6">
+      
+      <div class="pb-3 border-b border-slate-200">
+        <h2 class="text-xl font-black text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-bus-simple text-amber-500"></i>
+          Configuración de Tarifas y Horarios del Autobús
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Permite al Administrador de Autobuses cambiar el precio del pasaje y añadir o quitar horarios de salida.
+        </p>
+      </div>
+
+      <!-- Personalización de Empresa y Ciudades (SaaS Multi-Empresa) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-black">
+            <i class="fa-solid fa-building"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-slate-900">Identidad de la Empresa y Ciudades de la Ruta</h3>
+            <p class="text-xs text-slate-500">Configura el nombre comercial de la línea de transporte y las dos ciudades que conecta</p>
+          </div>
+        </div>
+
+        <form onsubmit="saveBranding(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Comercial de la Empresa *</label>
+            <input type="text" id="config-company-name" required placeholder="Ej: ATLANTIC EXPRESS" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ciudad Origen (A) *</label>
+            <input type="text" id="config-origin-city" required placeholder="Ej: New York" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ciudad Destino (B) *</label>
+            <input type="text" id="config-destination-city" required placeholder="Ej: Providence" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div class="sm:col-span-4 flex justify-end pt-1">
+            <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs transition-all shadow-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-floppy-disk"></i> Guardar Empresa y Ciudades
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        
+        <!-- Cambiar Precio del Pasaje -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-black">
+              <i class="fa-solid fa-dollar-sign"></i>
+            </div>
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900">Tarifa Fija del Pasaje</h3>
+              <p class="text-xs text-slate-500">Precio base cobrado por persona</p>
+            </div>
+          </div>
+
+          <form onsubmit="saveNewPrice(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Precio Actual por Persona ($)</label>
+              <div class="relative max-w-xs">
+                <span class="absolute left-3.5 top-2.5 font-black text-slate-500">$</span>
+                <input type="number" id="config-price-input" min="1" step="0.5" value="50.00" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-base font-black text-emerald-700 focus:ring-2 focus:ring-emerald-500">
+              </div>
+            </div>
+
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs transition-all shadow-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-floppy-disk"></i> Guardar Nuevo Precio
+            </button>
+          </form>
+        </div>
+
+        <!-- Gestión de Horarios / Viajes -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-black">
+              <i class="fa-solid fa-clock"></i>
+            </div>
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900">Horarios de Viaje Activos</h3>
+              <p class="text-xs text-slate-500">Agrega más viajes diarios o elimina horarios</p>
+            </div>
+          </div>
+
+          <!-- Formulario Agregar Horario -->
+          <form onsubmit="addNewSchedule(event)" class="flex gap-2">
+            <input type="text" id="new-schedule-input" placeholder="Ej: 09:00 AM, 11:30 AM o 08:00 PM" required class="flex-grow px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs transition-all flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> Agregar
+            </button>
+          </form>
+
+          <!-- Lista de Horarios Existentes con botón de eliminar -->
+          <div class="space-y-2 pt-2">
+            <span class="text-xs font-bold text-slate-600 uppercase block">Horarios en el sistema:</span>
+            <div id="schedules-manage-list" class="space-y-2">
+              <!-- Inyectado dinámicamente -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- PESTAÑA 5: GESTIÓN DE PERFILES Y USUARIOS (SUPERADMIN)   -->
+    <!-- ======================================================== -->
+    <section id="tab-user-management" class="tab-pane hidden space-y-6">
+      
+      <div class="pb-3 border-b border-slate-200">
+        <h2 class="text-xl font-black text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-id-badge text-rose-500"></i>
+          Gestión de Perfiles y Asignación de Permisos
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Exclusivo para el Administrador del Software: crea usuarios y asígnales el rol que les corresponde.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Formulario Crear Nuevo Perfil (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <h3 class="font-extrabold text-sm text-slate-900 pb-2 border-b border-slate-100 flex items-center gap-1.5">
+            <i class="fa-solid fa-user-plus text-rose-500"></i> Crear Nuevo Perfil de Usuario
+          </h3>
+
+          <form onsubmit="createUserProfile(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo de la Persona *</label>
+              <input type="text" id="new-user-fullname" required placeholder="Ej: Ana Rodríguez" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-rose-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de Usuario (Login) *</label>
+              <input type="text" id="new-user-username" required placeholder="Ej: ana_operador" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-rose-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña Inicial *</label>
+              <input type="password" id="new-user-password" required placeholder="••••••••" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-rose-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Rol y Permisos Asignados *</label>
+              <select id="new-user-role" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-rose-500">
+                <option value="Operator">Operador y Despachador (Reservas, Cancelaciones y Hoja Chofer)</option>
+                <option value="BusinessAdmin">Administrador de Autobuses (Dueño: Horarios, Precios y Operación)</option>
+                <option value="SuperAdmin">Administrador del Software SaaS (Control Total y Crear Perfiles)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-2.5 rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-user-check"></i> Crear Perfil
+            </button>
+          </form>
+        </div>
+
+        <!-- Tabla de Usuarios Registrados (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+            <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-users text-blue-600"></i> Usuarios del Sistema
+            </h3>
+            <button onclick="loadUsersList()" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg text-slate-700 font-bold">
+              Actualizar Lista
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[10px]">
+                  <th class="p-2.5">Usuario</th>
+                  <th class="p-2.5">Nombre</th>
+                  <th class="p-2.5">Rol / Permiso</th>
+                  <th class="p-2.5 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-tbody" class="divide-y divide-slate-100">
+                <!-- Inyectado dinámicamente -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: INICIO DE SESIÓN / CAMBIO DE PERFIL               -->
+  <!-- ======================================================== -->
+  <div id="login-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative animate-scale-up">
+      <button onclick="closeLoginModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center pb-3 border-b border-slate-200">
+        <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2">
+          <i class="fa-solid fa-id-badge"></i>
+        </div>
+        <h3 class="text-lg font-black text-slate-900">Iniciar Sesión / Cambiar Perfil</h3>
+        <p class="text-xs text-slate-500">Selecciona o ingresa credenciales según tus permisos</p>
+      </div>
+
+      <!-- Accesos Directos de Prueba Rápida -->
+      <div class="my-4 p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+        <span class="text-[10px] font-bold text-slate-400 uppercase block text-center">Acceso Rápido por Perfil:</span>
+        <div class="grid grid-cols-3 gap-1.5 text-xs">
+          <button type="button" onclick="quickLogin('operador', 'operador123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-blue-400 font-bold text-slate-800 text-center shadow-sm">
+            <span class="block text-[10px] text-blue-600 font-black">Operador</span>
+            <span class="text-[9px] text-slate-400">Reservas y Chofer</span>
+          </button>
+          <button type="button" onclick="quickLogin('admin', 'admin123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-amber-400 font-bold text-slate-800 text-center shadow-sm">
+            <span class="block text-[10px] text-amber-600 font-black">Admin Bus</span>
+            <span class="text-[9px] text-slate-400">Horarios/Precios</span>
+          </button>
+          <button type="button" onclick="quickLogin('superadmin', 'admin123')" class="p-2 rounded-xl bg-white border border-slate-200 hover:border-rose-400 font-bold text-slate-800 text-center shadow-sm">
+            <span class="block text-[10px] text-rose-600 font-black">SuperAdmin</span>
+            <span class="text-[9px] text-slate-400">Control SaaS</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Formulario de Login -->
+      <form onsubmit="handleCustomLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de Usuario</label>
+          <input type="text" id="login-username" required placeholder="superadmin / admin / operador" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs transition-all shadow-md">
+          Entrar con estas credenciales
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform transition-all duration-300 translate-y-24 opacity-0 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+    <span id="toast-message">Mensaje del sistema</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+/* Custom styles for Atlantic Express Webapp */
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Tab button active state */
+.nav-tab-btn.active {
+  background-color: #ffffff;
+  color: #1e3a8a;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+}
+
+/* Print Rules for Driver Manifest (#tab-driver) */
+@media print {
+  header,
+  .no-print,
+  #toast,
+  #login-modal {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  #tab-driver {
+    display: block !important;
+  }
+}
+
+/* Scale animation for modal */
+@keyframes scaleUp {
+  0% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-scale-up {
+  animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
