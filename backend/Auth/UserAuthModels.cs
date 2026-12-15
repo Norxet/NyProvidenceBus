@@ -27,7 +27,13 @@ public static class UserRoles
 
 public static class SecurityHelper
 {
-    private static readonly byte[] SecretKey = Encoding.UTF8.GetBytes("NyProvidenceBus-SaaS-HmacSecretKey-2026!@#");
+    // En producción configurar la variable de entorno NYPB_HMAC_SECRET (>= 32 bytes).
+    // El valor por defecto es solo un fallback para desarrollo/demo local.
+    private static readonly byte[] SecretKey = Encoding.UTF8.GetBytes(
+        Environment.GetEnvironmentVariable("NYPB_HMAC_SECRET") is { Length: >= 16 } envSecret
+            ? envSecret
+            : "NyProvidenceBus-Dev-Only-Fallback-Key-Change-In-Prod"
+    );
 
     public static string HashPassword(string password)
     {
